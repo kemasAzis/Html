@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="claude:search" content="Alat untuk membaca file replay FR Legends dan mengambil teks livery body serta window tiap mobil. Pilih file replay.dat, lalu salin teks untuk menu impor livery.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Larp Livery Frl</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #f4f4f0;
+      --surface: #ffffff;
+      --text: #17181a;
+      --accent: #c8381f;
+      --border: #d6d6d0;
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --background: #141517;
+        --surface: #1f2124;
+        --text: #eeeeee;
+        --accent: #ff6a4d;
+        --border: #35383d;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --background: #141517;
+      --surface: #1f2124;
+      --text: #eeeeee;
+      --accent: #ff6a4d;
+      --border: #35383d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(rgba(20, 21, 23, 0.72), rgba(20, 21, 23, 0.88)),
+        url("images/gambarmobil.png") center / cover fixed no-repeat;
+      color: var(--text);
+      font: 16px system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 1180px;
+      min-height: 100vh;
+      margin: auto;
+      padding: 24px 16px;
+    }
+
+    #livery-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    section {
+      margin-top: 12px;
+      padding: 16px;
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      backdrop-filter: blur(8px);
+      min-width: 0;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      color: #ffffff;
+      font-size: clamp(1.6rem, 7vw, 2.2rem);
+      letter-spacing: -0.03em;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    #status {
+      color: #ffffff;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    }
+
+    #replay-file {
+      padding: 10px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .car-meta {
+      color: color-mix(in srgb, var(--text) 76%, transparent);
+      font-size: 0.9rem;
+      overflow-wrap: anywhere;
+    }
+
+    .car-actions,
+    .livery-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .livery-actions button,
+    .car-actions button {
+      margin-top: 8px;
+    }
+
+    .livery-panel {
+      margin-top: 10px;
+      padding: 10px;
+      background: color-mix(in srgb, var(--background) 84%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .livery-panel summary {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .livery-panel textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .image-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+
+    input,
+    textarea,
+    button {
+      width: 100%;
+    }
+
+    button {
+      margin-top: 8px;
+      padding: 12px;
+      color: var(--surface);
+      background: var(--accent);
+      border: 0;
+      border-radius: 10px;
+      font: 600 1rem system-ui, sans-serif;
+      cursor: pointer;
+      transition: filter 160ms ease, transform 160ms ease;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    textarea {
+      height: 80px;
+      margin-top: 8px;
+      color: var(--text);
+      background: var(--background);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: 11px monospace;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      margin-top: 8px;
+      background: #888888;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 480px) {
+      main {
+        padding: 20px 12px;
+      }
+
+      #livery-list {
+        grid-template-columns: 1fr;
+      }
+
+      section {
+        padding: 14px;
+      }
+
+      .car-actions,
+      .livery-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Larp Livery FRL</h1>
+    <input type="file" id="replay-file" aria-label="File replay.dat">
+    <p id="status">Pilih replay.dat. File diproses di perangkat Anda.</p>
+    <div id="livery-list"></div>
+  </main>
+
+  <script>
+    const replayFileInput = document.getElementById("replay-file");
+    const statusElement = document.getElementById("status");
+    const liveryListElement = document.getElementById("livery-list");
+    const textDecoder = new TextDecoder();
+
+    const createElement = (tagName, textContent, parent) => {
+      const element = document.createElement(tagName);
+
+      if (textContent) {
+        element.textContent = textContent;
+      }
+
+      parent.appendChild(element);
+      return element;
+    };
+
+    const isReplayRoot = (dataView, offset) => {
+      if (offset + 20 > dataView.byteLength) {
+        return false;
+      }
+
+      return dataView.getUint8(offset) === 255
+        && dataView.getUint8(offset + 1) === 255
+        && dataView.getUint16(offset + 2, true) === 0
+        && dataView.getUint16(offset + 4, true) === 0
+        && dataView.getUint16(offset + 6, true) === 100
+        && dataView.getUint16(offset + 8, true) === 100;
+    };
+
+    const formatHexadecimal = (value, width) => (
+      value.toString(16).toUpperCase().padStart(width, "0")
+    );
+
+    const readUtf8Text = (bytes, offset, length) => (
+      textDecoder.decode(bytes.subarray(offset, offset + length))
+    );
+
+    const parseReplayNode = (bytes, dataView, offset, depth, output, state) => {
+      if (offset + 18 > bytes.length || depth > 12 || state.nodeCount > 1800) {
+        throw new Error("Struktur replay tidak valid.");
+      }
+
+      const nodeParts = [];
+      for (let index = 0; index < 6; index += 1) {
+        nodeParts.push(formatHexadecimal(dataView.getUint16(offset + index * 2, true), 4));
+      }
+
+      for (let index = 12; index < 18; index += 1) {
+        nodeParts.push(formatHexadecimal(bytes[offset + index], 2));
+      }
+
+      const isGroup = dataView.getUint16(offset, true) === 65535;
+      const indentation = " ".repeat(4 * Math.max(depth - 1, 0));
+
+      if (depth > 0) {
+        output.push(indentation + nodeParts.join(""));
+      }
+
+      offset += 18;
+
+      if (!isGroup) {
+        state.nodeCount += 1;
+        return offset;
+      }
+
+      const childCount = dataView.getUint16(offset, true);
+      offset += 2;
+
+      if (depth > 0) {
+        output.push(indentation + "<");
+      }
+
+      for (let index = 0; index < childCount; index += 1) {
+        offset = parseReplayNode(bytes, dataView, offset, depth + 1, output, state);
+      }
+
+      if (depth > 0) {
+        output.push(indentation + ">");
+      }
+
+      return offset;
+    };
+
+    const findReplayRoots = (bytes, dataView) => {
+      const roots = [];
+
+      for (let offset = 0; offset < bytes.length - 20; offset += 1) {
+        if (!isReplayRoot(dataView, offset)) {
+          continue;
+        }
+
+        try {
+          const output = [];
+          const state = { nodeCount: 0 };
+          const endOffset = parseReplayNode(bytes, dataView, offset, 0, output, state);
+
+          roots.push({
+            start: offset,
+            end: endOffset,
+            nodeCount: state.nodeCount,
+            text: output.join("\n")
+          });
+          offset = endOffset - 1;
+        } catch {
+          // Abaikan struktur yang tidak valid dan lanjut mencari kandidat berikutnya.
+        }
+      }
+
+      return roots;
+    };
+
+    const findCars = (bytes) => {
+      const cars = [];
+
+      for (let offset = 1; offset < bytes.length - 8; offset += 1) {
+        if (
+          bytes[offset] !== 0
+          || bytes[offset + 1] !== 1
+          || bytes[offset + 2] !== 255
+          || bytes[offset + 5] !== 0
+        ) {
+          continue;
+        }
+
+        const titleLength = bytes[offset + 6];
+        const codeOffset = offset + 7 + titleLength;
+        const codeLength = bytes[codeOffset];
+
+        if (
+          codeLength === 0
+          || codeLength > 24
+          || titleLength === 0
+          || titleLength > 60
+        ) {
+          continue;
+        }
+
+        const code = readUtf8Text(bytes, codeOffset + 1, codeLength);
+        if (!/^[A-Z0-9 _-]+$/i.test(code)) {
+          continue;
+        }
+
+        let playerNameLength = 1;
+        while (
+          playerNameLength < 60
+          && bytes[offset - playerNameLength - 1] !== playerNameLength
+        ) {
+          playerNameLength += 1;
+        }
+
+        const hasPlayerName = playerNameLength < 60;
+        cars.push({
+          offset,
+          player: hasPlayerName
+            ? readUtf8Text(bytes, offset - playerNameLength, playerNameLength)
+            : "?",
+          title: readUtf8Text(bytes, offset + 7, titleLength),
+          code,
+          liveries: [],
+          images: []
+        });
+      }
+
+      return cars;
+    };
+
+    const findOwnerCar = (cars, offset) => {
+      let ownerCar = null;
+
+      for (const car of cars) {
+        if (car.offset < offset) {
+          ownerCar = car;
+        }
+      }
+
+      return ownerCar;
+    };
+
+    const attachLiveries = (cars, roots) => {
+      for (let rootIndex = 0; rootIndex < roots.length; rootIndex += 1) {
+        const bodyRoot = roots[rootIndex];
+        const nextRoot = roots[rootIndex + 1];
+        const windowRoot = nextRoot && nextRoot.start - bodyRoot.end < 64
+          ? roots[++rootIndex]
+          : null;
+        const ownerCar = findOwnerCar(cars, bodyRoot.start);
+
+        if (ownerCar && (bodyRoot.nodeCount || (windowRoot && windowRoot.nodeCount))) {
+          ownerCar.liveries.push({ body: bodyRoot, window: windowRoot });
+        }
+      }
+    };
+
+    const attachImages = (bytes, dataView, cars) => {
+      for (let offset = 4; offset < bytes.length - 8; offset += 1) {
+        const isJpeg = bytes[offset] === 255
+          && bytes[offset + 1] === 216
+          && bytes[offset + 2] === 255;
+        const isPng = bytes[offset] === 137
+          && bytes[offset + 1] === 80
+          && bytes[offset + 2] === 78
+          && bytes[offset + 3] === 71;
+
+        if (!isJpeg && !isPng) {
+          continue;
+        }
+
+        const imageLength = dataView.getUint32(offset - 4, true);
+        const ownerCar = findOwnerCar(cars, offset);
+
+        if (ownerCar && imageLength > 100 && offset + imageLength <= bytes.length) {
+          const mimeType = isJpeg ? "image/jpeg" : "image/png";
+          ownerCar.images.push(new Blob(
+            [bytes.slice(offset, offset + imageLength)],
+            { type: mimeType }
+          ));
+          offset += imageLength - 1;
+        }
+      }
+    };
+
+    const extractCars = (bytes) => {
+      const dataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const roots = findReplayRoots(bytes, dataView);
+      const cars = findCars(bytes);
+
+      attachLiveries(cars, roots);
+      attachImages(bytes, dataView, cars);
+
+      return cars.filter((car) => car.liveries.length || car.images.length);
+    };
+
+    const showImages = (imageContainer, imageButton, car) => {
+      if (imageContainer.firstChild) {
+        imageContainer.textContent = "";
+        imageButton.textContent = "Lihat foto livery";
+        return;
+      }
+
+      for (const imageBlob of car.images) {
+        const imageElement = createElement("img", "", imageContainer);
+        imageElement.alt = `Livery ${car.player}`;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          imageElement.src = reader.result;
+        };
+        reader.readAsDataURL(imageBlob);
+      }
+
+      imageButton.textContent = "Sembunyikan foto livery";
+    };
+
+    const copyLiveryText = async (button, textarea) => {
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+        button.textContent = "Teks livery tersalin";
+      } catch {
+        textarea.select();
+        button.textContent = "Teks terpilih, salin manual";
+      }
+    };
+
+    const renderLiveryText = (carSection, livery) => {
+      const layerTypes = [
+        ["body", livery.body],
+        ["window", livery.window]
+      ];
+
+      for (const [layerName, layer] of layerTypes) {
+        if (!layer || !layer.nodeCount) {
+          continue;
+        }
+
+        const panel = createElement("details", "", carSection);
+        panel.className = "livery-panel";
+        const summary = createElement(
+          "summary",
+          `${layerName === "body" ? "Body" : "Window"} · ${layer.nodeCount} layer`,
+          panel
+        );
+        summary.setAttribute("aria-label", `Buka teks livery ${layerName}`);
+
+        const copyButton = createElement(
+          "button",
+          `Salin ${layerName} (${layer.nodeCount} layer)`,
+          panel
+        );
+        const textArea = createElement("textarea", "", panel);
+        textArea.value = layer.text;
+        textArea.readOnly = true;
+        textArea.setAttribute("aria-label", `Teks livery ${layerName}`);
+        copyButton.onclick = () => copyLiveryText(copyButton, textArea);
+      }
+    };
+
+    const renderCars = (cars) => {
+      liveryListElement.textContent = "";
+
+      cars.forEach((car, index) => {
+        const carSection = createElement("section", "", liveryListElement);
+        createElement("h2", `${index + 1}. ${car.player}`, carSection);
+        const carMeta = createElement(
+          "div",
+          `Mobil: ${car.code} · ${car.title}`,
+          carSection
+        );
+        carMeta.className = "car-meta";
+
+        const carActions = createElement("div", "", carSection);
+        carActions.className = "car-actions";
+        const imageButton = createElement(
+          "button",
+          car.images.length ? "Lihat foto livery" : "Foto tidak tersimpan di replay",
+          carActions
+        );
+        const imageContainer = createElement("div", "", carSection);
+        imageContainer.className = "image-gallery";
+        imageButton.disabled = car.images.length === 0;
+        imageButton.onclick = () => showImages(imageContainer, imageButton, car);
+
+        for (const livery of car.liveries) {
+          renderLiveryText(carSection, livery);
+        }
+      });
+    };
+
+    replayFileInput.onchange = async (event) => {
+      const replayFile = event.target.files[0];
+      if (!replayFile) {
+        return;
+      }
+
+      liveryListElement.textContent = "";
+      statusElement.textContent = "Membaca…";
+
+      try {
+        const replayBytes = new Uint8Array(await replayFile.arrayBuffer());
+        const cars = extractCars(replayBytes);
+
+        statusElement.textContent = cars.length
+          ? `${cars.length} mobil dengan livery ditemukan.`
+          : "Tidak ada livery di dalam file ini.";
+        renderCars(cars);
+      } catch {
+        statusElement.textContent = "File tidak bisa dibaca.";
+      }
+    };
+  </script>
+</body>
+</html>
